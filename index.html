@@ -1705,7 +1705,7 @@ function chime(kind){
 }
 
 /* ---------------- 전시 장면 ---------------- */
-function loadAdvent(doc){if(doc.fonts)Promise.all([0,1,2,3].map(i=>doc.fonts.load('42px Warm'+i))).then(()=>lineCache.clear()).catch(()=>{})}
+function loadAdvent(doc){if(doc.fonts)Promise.all([0,1,2,3].map(i=>doc.fonts.load('42px Warm'+i))).then(()=>{lineCache.clear();stillLetters.clear()}).catch(()=>{})}
 const INTRO_HOLD=3.4;
 const now=()=>performance.now()/1000;
 const scene={items:[],particles:[],gather:false,g:0,lastIntro:-99,A:16/9,layoutKey:'',layout:null,bandKey:'',band:null};
@@ -2236,7 +2236,7 @@ function verseClock(t){
   if(!busy&&b.since!=null){b.paused=(b.paused||0)+t-b.since;b.since=null}
   return busy?-1:t-b.capT-(b.paused||0);
 }
-const lineCache=new Map();
+const lineCache=new Map(),stillLetters=new Map();
 function verseLayout(x,words,W,H,face,gather,accent=''){
   const key=JSON.stringify([words,W,H,face,gather,accent]);
   if(lineCache.has(key))return lineCache.get(key);
@@ -2338,6 +2338,24 @@ function lettering(x,W,H,t,G){
       if(c===' '||age<0)continue;
       const p=clamp(age/.53,0,1),ease=1-(1-p)**3;
       const px=W*.5+dx,py=mid+dy+(1-ease)*unit*.21;
+      // Reuse the finished glyph with its soft shadow. New letters still animate individually.
+      if(p>=1){
+        const key=[font,unit,c,hot?tint:''].join('|');
+        let stamp=stillLetters.get(key);
+        if(!stamp){
+          const side=Math.ceil(Math.max(unit,parseFloat(font)||0)*2.1);
+          stamp=mkCanvas(side,side);
+          const z=stamp.getContext('2d');
+          z.translate(side/2,side/2);
+          if(hot)z.scale(1.09,1.09);
+          z.font=font;z.textAlign='center';z.textBaseline='middle';z.fillStyle=hot?tint:'#fff9ed';
+          z.shadowColor='rgba(7,13,48,.78)';z.shadowBlur=unit*.116;z.shadowOffsetY=unit*.032;
+          z.fillText(c,0,0);
+          if(stillLetters.size>=192)stillLetters.clear();
+          stillLetters.set(key,stamp);
+        }
+        x.globalAlpha=opacity;x.drawImage(stamp,px-stamp.width/2,py-stamp.height/2);continue;
+      }
       x.save();x.translate(px,py);
       const s=(hot?1.09:1)*(.88+.12*ease);
       x.scale(s,s);x.globalAlpha=opacity*clamp(age/.31,0,1);
@@ -2528,6 +2546,7 @@ function vista(x,id,W,H,t,al){
     x.globalAlpha=al*(id==='blue'?.63:.28);
     x.drawImage(luminousSky(t*.76),0,0,W,H*.68);x.globalAlpha=al;
   }
+  x.globalCompositeOperation='lighter';
   if(id==='night'||id==='paper'||id==='field'){
     for(let i=0;i<78;i++){
       const p=(i*.5123+t*(.019+.012*Math.cos(i)))%1;
@@ -2558,6 +2577,7 @@ function vista(x,id,W,H,t,al){
     }
   }
   x.globalAlpha=al;
+  x.globalCompositeOperation='screen';
   const lights={night:[[.055,.7],[.884,.787],[.93,.59],[.823,.625]],blue:[[.126,.777],[.902,.711]],field:[[.71,.76]],paper:[[.14,.812],[.33,.88],[.836,.849],[.064,.252],[.95,.245]],snow:[[.047,.736],[.109,.74],[.942,.668],[.979,.668]],glory:[[.5,.83]]};
   for(const [a,b] of lights[id]){
     const q=.5+.5*Math.cos(t*(id==='snow'?4:1.8)+a*88);
@@ -2571,7 +2591,7 @@ function vista(x,id,W,H,t,al){
 }
 function canopy(x,W,H,t,mode){
   if(mode<.005)return;
-  x.save();x.globalCompositeOperation='screen';
+  x.save();x.globalCompositeOperation='lighter';
   for(let i=0;i<STARS.length;i++){
     const a=STARS[i],k=.5+.5*Math.cos(t*a.sp+a.ph);
     const dx=(a.x+.010*Math.sin(.148*t+a.ph))*W,dy=(a.y*.79+.016*Math.cos(t*.175+a.ph))*H;
@@ -2607,6 +2627,8 @@ function newCurtains(){
   return {sheet,ctx,ramps,frame,last:-1};
 }
 function luminousSky(time){
+  // The slow sky can reuse a frame between display refreshes.
+  time=Math.floor(time*24)/24;
   const cloud=curtains??=newCurtains();
   if(time===cloud.last)return cloud.sheet;
   cloud.last=time;
@@ -2652,6 +2674,7 @@ function livingVillage(x,W,H,left,w,t,al){
   x.save();x.globalCompositeOperation='screen';
   x.globalAlpha=al*Math.min(1,(.79+.1*sin(.5*v)+wave*.23)*intensity);
   x.drawImage(luminousSky(v),0,0,W,H*.593);
+  x.globalCompositeOperation='source-over';
   const puff=fogSprite();
   // Cold mist in the valleys, then smoke rising from individual rooftops.
   for(let i=0;i<48;i++){
@@ -2670,6 +2693,7 @@ function livingVillage(x,W,H,left,w,t,al){
       x.drawImage(puff,left+w*u+H*drift-r,H*(y-p*.102)-r,2*r,2*r);
     }
   }
+  x.globalCompositeOperation='screen';
   // A moving reflection over the snow and a wave of lights on arrival.
   const sweep=.5+.43*sin(.49*v);
   x.globalAlpha=al;
@@ -2695,6 +2719,7 @@ function livingVillage(x,W,H,left,w,t,al){
     }
     x.closePath();x.fill();
   }
+  x.globalCompositeOperation='lighter';
   // A stream of stardust follows a changing curved trajectory across the sky.
   const phase=(v+2)%15,dir=Math.floor((v+2)/15)%2;
   if(phase<10){
@@ -2888,13 +2913,27 @@ function starPath(x,cx,cy,R){
     const px=cx+Math.cos(an)*r, py=cy+Math.sin(an)*r; k?x.lineTo(px,py):x.moveTo(px,py); }
   x.closePath();
 }
-function glowAt(x,px,py,r,rgb,al){ if(al<=0.01) return; const g=x.createRadialGradient(px,py,0,px,py,r); g.addColorStop(0,`rgba(${rgb},${al})`); g.addColorStop(1,`rgba(${rgb},0)`); x.fillStyle=g; x.beginPath(); x.arc(px,py,r,0,6.283); x.fill(); }
+const lightStamps=new Map();
+function glowAt(x,px,py,r,rgb,al){
+  if(al<=.01||!(r>0))return;
+  let stamp=lightStamps.get(rgb);
+  if(!stamp){
+    stamp=mkCanvas(96,96);
+    const z=stamp.getContext('2d'),g=z.createRadialGradient(48,48,0,48,48,48);
+    g.addColorStop(0,'rgb('+rgb+')');g.addColorStop(1,'rgba('+rgb+',0)');
+    z.fillStyle=g;z.fillRect(0,0,96,96);
+    if(lightStamps.size>=96)lightStamps.clear();
+    lightStamps.set(rgb,stamp);
+  }
+  const prev=x.globalAlpha;x.globalAlpha=prev*Math.min(1,al);
+  x.drawImage(stamp,px-r,py-r,r*2,r*2);x.globalAlpha=prev;
+}
 
 function render(tg,t){
   const c=tg.c, win=tg.win, dpr=Math.min(tg.cap,win.devicePixelRatio||1);
   const cw=Math.max(1,Math.round(c.clientWidth*dpr)), ch=Math.max(1,Math.round(c.clientHeight*dpr));
   if(c.width!==cw) c.width=cw; if(c.height!==ch) c.height=ch;
-  const x=c.getContext('2d'), W=cw, H=ch, G=scene.g, u=H/1000;
+  const x=c.getContext('2d',{alpha:false}), W=cw, H=ch, G=scene.g, u=H/1000;
   const BW=bgWeights(t);
   const wOf=id=>(BW.B.id===id?BW.p:0)+(BW.A&&BW.A.id===id?1-BW.p:0)+(!BW.A&&BW.B.id===id?1-BW.p:0);
   const PA=BW.A?getPaint(BW.A.id,W,H):null, PB=getPaint(BW.B.id,W,H);
@@ -3052,7 +3091,8 @@ function openPopup(){
   popup.focus(); updatePopupStatus(); kick();
 }
 function popupOpen(){ try{ return !!(popup&&!popup.closed&&popupCanvas&&popupCanvas.ownerDocument===popup.document); }catch(e){ return false; } }
-function updatePopupStatus(){ $('#popupStatus').innerHTML=popupOpen()?'전시 창: <b>열림</b>':'전시 창: 닫힘'; }
+let popupWasOpen;
+function updatePopupStatus(){ const opened=popupOpen();if(opened===popupWasOpen)return;popupWasOpen=opened;$('#popupStatus').innerHTML=opened?'전시 창: <b>열림</b>':'전시 창: 닫힘'; }
 $('#btnPopup').addEventListener('click',openPopup);
 let inlineOn=false;
 function setInline(on){
@@ -3079,7 +3119,61 @@ document.addEventListener('keydown',onKey);
 
 /* ---------------- 반복 루프 ---------------- */
 const mini=$('#mini'), inCanvas=$('#inCanvas');
-let loopId=0, lastT=now(), lastTickAt=0, miniTick=0;
+// Limit the cost of large displays. Sample actual frame delivery, not just JS execution.
+const displayTiers=[1920*1080,1600*900,1280*720,1024*576];
+const displayLoad={tier:0,start:0,last:0,count:0,fast:0,retryAfter:0,active:null};
+function displayScale(c,win,t){
+  const s=displayLoad,W=c.clientWidth,H=c.clientHeight,ratio=Math.min(1.5,win.devicePixelRatio||1);
+  const pixels=Math.max(1,W*H),native=pixels*ratio*ratio;
+  const key=W+'x'+H+'@'+ratio;
+  if(s.active!==c||key!==s.key){
+    s.active=c;s.key=key;s.tier=0;s.fast=0;s.retryAfter=0;
+    while(s.tier+1<displayTiers.length&&displayTiers[s.tier+1]>=native)s.tier++;
+    s.best=s.tier;s.start=t;s.count=0;
+  }
+  if(!s.start||t-s.last>.45||document.hidden&&!popupOpen()){s.start=t;s.count=0;s.fast=0}
+  else if(++s.count>=1&&t-s.start>=1.5){
+    const fps=s.count/(t-s.start);
+    s.fast=fps>53?s.fast+1:0;
+    if(fps<39&&s.tier<displayTiers.length-1){
+      s.tier++;s.fast=0;s.retryAfter=t+20;
+    }else if(s.tier>s.best&&s.fast>=8&&t>s.retryAfter){
+      s.tier--;s.fast=0;s.retryAfter=t+20;
+    }
+    s.count=0;s.start=t;
+  }
+  s.last=t;
+  return Math.min(ratio,Math.sqrt(displayTiers[s.tier]/pixels));
+}
+function mirrorDisplay(src,dest){
+  const w=Math.max(1,dest.clientWidth),h=Math.max(1,dest.clientHeight);
+  if(dest.width!==w)dest.width=w;
+  if(dest.height!==h)dest.height=h;
+  const x=dest.getContext('2d'),scale=Math.min(w/src.width,h/src.height);
+  const a=src.width*scale,b=src.height*scale;
+  x.fillStyle='#050b1e';x.fillRect(0,0,w,h);
+  x.drawImage(src,(w-a)/2,(h-b)/2,a,b);
+}
+let lastMirror=-Infinity,lastPreview=-Infinity;
+function drawDisplays(po,t){
+  if(!inlineOn&&t-lastPreview>=1/24){
+    lastPreview=t;
+    try{drawPreview()}catch(e){}
+  }
+  if(po||inlineOn){
+    const c=po?popupCanvas:inCanvas,win=po?popup:window;
+    render({c,win,cap:displayScale(c,win,t)},t);
+    if(po&&inlineOn)mirrorDisplay(c,inCanvas);
+    else if(po&&!document.hidden&&t-lastMirror>=1/12){
+      lastMirror=t;mirrorDisplay(c,mini);
+    }
+  }else{
+    displayLoad.active=null;
+    render({c:mini,win:window,cap:1},t);
+  }
+}
+
+let loopId=0,lastT=now(),lastTickAt=0;
 function tick(id){
   if(id!==loopId) return;
   const t=now(), dt=Math.min(0.05,Math.max(0.001,t-lastT)); lastT=t; lastTickAt=t;
@@ -3088,11 +3182,8 @@ function tick(id){
   if(!isFinite(scene.A)||scene.A<=0) scene.A=16/9;
   if(dirHandle&&watching&&t-lastScan>2){ lastScan=t; scanFolder(); }
   if((+S.bgEvery||0)>0 && !scene.gather && t-scene.bg.last>(+S.bgEvery)*60) nextBg();
-  try{ drawPreview(); }catch(e){}
   update(t,dt);
-  miniTick=(miniTick+1)%3; if(!(po||inlineOn)||miniTick===0) try{ render({c:mini,win:window,cap:1},t); }catch(e){}
-  if(inlineOn) try{ render({c:inCanvas,win:window,cap:1.5},t); }catch(e){}
-  if(po) try{ render({c:popupCanvas,win:popup,cap:1.5},t); }catch(e){}
+  try{drawDisplays(po,t)}catch(e){if(!displayLoad.warned){displayLoad.warned=true;console.warn('Display rendering',e)}}
   (po?popup:window).requestAnimationFrame(()=>tick(id));
 }
 function kick(){ loopId++; const id=loopId; window.requestAnimationFrame(()=>tick(id)); }

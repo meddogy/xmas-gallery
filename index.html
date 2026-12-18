@@ -544,6 +544,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           </div>
         </div>
       </div>
+      <p class="hint">A4 도안은 오리지 않고 찍으세요. 접수한 사진 옆에 전시될 모양이 표시됩니다. 방식은 아래 ‘모양 인식과 결과’에서 바꿀 수 있어요.</p>
       <div id="review" aria-live="polite"></div>
       <details>
         <summary>암호화 QR 이용 안내</summary>
@@ -581,7 +582,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         </ul>
         <p class="hint" style="margin:8px 0 0"><b>사진 찍는 요령</b></p>
         <ul>
-          <li>종이를 <b>어두운 천, 검은 색지, 진한 책상</b> 위에 놓고 바로 위에서 찍습니다. 바닥과 종이 색이 다를수록 모양을 정확히 오려 냅니다.</li>
+          <li>A4 도안은 오리지 말고 검은 테두리가 선명하게 나오도록 찍으세요. 이미 오린 종이는 어두운 바닥에 놓고 ‘종이 모양 그대로’를 선택하세요.</li>
           <li>종이 전체가 화면 안에 들어오게, 그림자가 지지 않게 찍어 주세요.</li>
           <li>아이폰은 <b>설정 → 카메라 → 포맷 → 높은 호환성</b>으로 바꿔 주세요. 기본 형식(HEIC)은 열리지 않습니다.</li>
         </ul>
@@ -594,6 +595,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <div>
           <div class="field">오려내는 방식
             <select id="mode">
+              <option value="sheet">A4 도안 자동 인식 (오리지 않고 찍기)</option>
               <option value="paper">종이 모양 그대로 (별·하트·트리 종이에 그릴 때)</option>
               <option value="draw">그림만 오려내기 (흰 종이에 그릴 때)</option>
             </select>
@@ -803,7 +805,7 @@ const DEFAULTS = {
   verse:'우리가 동방에서 그의 별을 보고 그에게 경배하러 왔노라',
   ref:'마태복음 2:2',
   showNames:true, sound:true, thr:0.14, sticker:true, fillHoles:true, despeckle:true, edgeRemove:false,
-  mode:'paper', forceKind:'auto', fbCfg:'', baseUrl:'', room:'', showQR:false, cloudOn:false,
+  mode:'sheet', forceKind:'auto', fbCfg:'', baseUrl:'', room:'', showQR:false, cloudOn:false,
   winterMotion:'1', lifeSec:30, minShow:8, maxShow:16, ver:0, gatherAll:true, verseTempo:'0.185',verseFace:'0',bgEvery:1, bgScenes:['village','paper','blue','night','snow','field','glory'], bgCaption:true, stableOnCustom:false,
   mT:6, mB:6, mL:6, mR:6, rot:0, mirror:false, camId:''
 };
@@ -820,6 +822,7 @@ function bind(id, key, type){
 ['sticker','fillHoles','despeckle','edgeRemove','showNames','sound','mirror'].forEach(k=>bind(k,k,'chk'));
 if(!/^[a-f0-9]{32}$/.test(S.room)){ S.room='';S.cloudOn=false; }
 if(/^https?:$/.test(location.protocol)){ S.baseUrl=location.origin+location.pathname; }
+if(!S.sheet2026){if(S.mode==='paper')S.mode='sheet';S.sheet2026=true;saveS()}
 ['title','verse','ref','mode','forceKind','fbCfg','baseUrl'].forEach(k=>bind(k,k,'txt'));
 
 if((S.ver||0)<3){ S.lifeSec=30; S.minShow=8; S.maxShow=16; }
@@ -1198,8 +1201,138 @@ let chain=Promise.resolve(), pending=0;
 function enqueue(fn){ pending++; chain=chain.then(fn).catch(e=>console.error(e)).finally(()=>{pending--; updateFolderStatus(); }); return chain; }
 function loadImg(url){ return new Promise((res,rej)=>{ const im=new Image(); im.onload=()=>res(im); im.onerror=rej; im.src=url; }); }
 
+// Compare the closed ink boundary to silhouettes from the five printed sheets.
+// The mask always comes from the photo, including all handwriting and light fills.
+const sheetPatterns={"star":"000000000000000001100000000000000000000000000000000001100000000000000000000000000000000011110000000000000000000000000000000011110000000000000000000000000000000111111000000000000000000000000000000111111000000000000000000000000000001111111100000000000000000000000000001111111100000000000000000000000000011111111110000000000000000000000000011111111110000000000000000000000000111111111111000000000000000000000011111111111111110000000000000001111111111111111111111111100000111111111111111111111111111111111111111111111111111111111111111111111111011111111111111111111111111111111110001111111111111111111111111111111100000111111111111111111111111111111000000011111111111111111111111111110000000001111111111111111111111111100000000000111111111111111111111111000000000000011111111111111111111110000000000000011111111111111111111110000000000000001111111111111111111100000000000000001111111111111111111100000000000000001111111111111111111100000000000000001111111111111111111100000000000000001111111111111111111100000000000000001111111111111111111100000000000000011111111111111111111110000000000000011111111111111111111110000000000000011111111100001111111110000000000000011111110000000011111110000000000000011111000000000000111110000000000000011100000000000000001110000000000000011000000000000000000110000000","heart":"000001111110000000000000011111100000000011111111100000000001111111110000000111111111110000000011111111111000001111111111111000000111111111111100011111111111111100001111111111111110011111111111111100001111111111111110011111111111111110011111111111111110111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111011111111111111111111111111111111110011111111111111111111111111111111110001111111111111111111111111111111100001111111111111111111111111111111100000111111111111111111111111111111000000111111111111111111111111111111000000011111111111111111111111111110000000001111111111111111111111111100000000000111111111111111111111111000000000000011111111111111111111110000000000000011111111111111111111110000000000000001111111111111111111100000000000000000111111111111111111000000000000000000011111111111111110000000000000000000001111111111111100000000000000000000000111111111111000000000000000000000000011111111110000000000000000000000000001111111100000000000000000000000000000111111000000000000000000000000000000011110000000000000000000000000000000001100000000000000000","tree":"000000000000000001100000000000000000000000000000000011110000000000000000000000000000000111111000000000000000000000000000001111111100000000000000000000000000011111111110000000000000000000000000011111111110000000000000000000000000111111111111000000000000000000000001111111111111100000000000000000000011111111111111110000000000000000000000011111111110000000000000000000000000111111111111000000000000000000000000111111111111000000000000000000000001111111111111100000000000000000000011111111111111110000000000000000000111111111111111111000000000000000000111111111111111111000000000000000001111111111111111111100000000000000011111111111111111111110000000000000111111111111111111111111000000000000000111111111111111111000000000000000001111111111111111111100000000000000011111111111111111111110000000000000111111111111111111111111000000000011111111111111111111111111110000000111111111111111111111111111111000001111111111111111111111111111111100011111111111111111111111111111111110111111111111111111111111111111111111000001111111111111111111111111100000000000000001111111111111100000000000000000000000000111111000000000000000000000000000000111111000000000000000000000000000000111111000000000000000000000000000000111111000000000000000000000000000000111111000000000000000000000000000000111111000000000000000","circle":"000000000000001111111100000000000000000000000001111111111111100000000000000000000111111111111111111000000000000000011111111111111111111110000000000000111111111111111111111111000000000001111111111111111111111111100000000011111111111111111111111111110000000111111111111111111111111111111000000111111111111111111111111111111000001111111111111111111111111111111100001111111111111111111111111111111100011111111111111111111111111111111110011111111111111111111111111111111110011111111111111111111111111111111110111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111011111111111111111111111111111111110011111111111111111111111111111111110011111111111111111111111111111111110001111111111111111111111111111111100001111111111111111111111111111111100000111111111111111111111111111111000000111111111111111111111111111111000000011111111111111111111111111110000000001111111111111111111111111100000000000111111111111111111111111000000000000011111111111111111111110000000000000000111111111111111111000000000000000000001111111111111100000000000000000000000001111111100000000000000","card":"011111111111111111111111111111111110111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111011111111111111111111111111111111110"};
+function identifySheet(m,w,h){
+  const edge=[];
+  for(let y=0;y<h;y+=2){
+    let l=0,r=w-1;while(l<w&&!m[y*w+l])l++;
+    while(r>=0&&!m[y*w+r])r--;
+    if(l<=r)edge.push([l,y],[r,y]);
+  }
+  let best=null;
+  for(const deg of [0,-5,5,-10,10,-15,15,-20,20]){
+    const a=deg*Math.PI/180,co=Math.cos(a),si=Math.sin(a);
+    let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
+    for(const [x,y] of edge){
+      const u=x*co+y*si,v=y*co-x*si;
+      x0=Math.min(u,x0);x1=Math.max(u,x1);y0=Math.min(v,y0);y1=Math.max(v,y1);
+    }
+    const W=x1-x0,H=y1-y0,D=36;
+    if(!(W>0&&H>0)||W/H<.69||W/H>1.41)continue;
+    const tile=new Uint8Array(D*D);
+    for(let j=0;j<D;j++)for(let i=0;i<D;i++){
+      const u=x0+W*(i+.5)/D,v=y0+H*(j+.5)/D;
+      const x=Math.round(co*u-si*v),y=Math.round(si*u+co*v);
+      if(x>=0&&x<w&&y>=0&&y<h)tile[j*D+i]=m[y*w+x];
+    }
+    let curr=tile;
+    for(let rot=0;rot<4;rot++){
+      for(const [kind,pattern] of Object.entries(sheetPatterns)){
+        if(rot&&(kind==='circle'||kind==='card'))continue;
+        let err=0;
+        for(let k=0;k<curr.length;k++)err+=curr[k]^(pattern.charCodeAt(k)&1);
+        const loss=err/curr.length+Math.abs(deg)*.00046+rot*.0004;
+        if(!best||loss<best.loss)best={kind,rot,loss};
+      }
+      curr=rotMask(curr,D,D).m;
+    }
+  }
+  return best&&best.loss<(best.kind==='card'?.065:.12)?best:null;
+}
+function sheetCut(src){
+  const w=src.width,h=src.height,n=w*h;
+  if(Math.min(w,h)<100)return null;
+  const pixels=src.getContext('2d',{willReadFrequently:true}).getImageData(0,0,w,h).data;
+  // Estimate local paper brightness to compensate for shadows on the sheet.
+  const lum=new Uint8Array(n),B=Math.max(10,Math.round(Math.min(w,h)/38)),cols=Math.ceil(w/B),rows=Math.ceil(h/B);
+  const white=new Uint8Array(rows*cols);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const p=y*w+x,k=p*4,b=Math.floor(y/B)*cols+Math.floor(x/B);
+    lum[p]=(pixels[k]*77+pixels[k+1]*150+pixels[k+2]*29)>>8;
+    if(lum[p]>white[b])white[b]=lum[p];
+  }
+  const ref=new Uint8Array(white.length);
+  for(let i=0;i<ref.length;i++){
+    const x=i%cols,y=Math.floor(i/cols);
+    for(let j=Math.max(0,y-1);j<=Math.min(rows-1,y+1);j++)
+      for(let k=Math.max(0,x-1);k<=Math.min(cols-1,x+1);k++)ref[i]=Math.max(ref[i],white[j*cols+k]);
+  }
+  const stack=new Int32Array(n);
+  for(const level of [.54,.68]){
+    const ink=new Uint8Array(n);
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      const p=y*w+x,b=Math.floor(y/B)*cols+Math.floor(x/B);
+      ink[p]=lum[p]<ref[b]*level?1:0;
+    }
+    // Bridge one-pixel breaks from camera compression, then trace isolated outlines.
+    const dots=morph(morph(ink,w,h,false),w,h,true);
+    let best=null;
+    for(let start=0;start<n;start++){
+      if(!dots[start])continue;
+      let l=w,t=h,r=0,b=0,len=1;
+      stack[0]=start;dots[start]=0;
+      for(let i=0;i<len;i++){
+        const p=stack[i],x=p%w,y=(p-x)/w;
+        l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y);
+        for(let j=-1;j<=1;j++)for(let k=-1;k<=1;k++){
+          const q=p+j*w+k;
+          if(dots[q]){dots[q]=0;stack[len++]=q}
+        }
+      }
+      const W=r-l+1,H=b-t+1;
+      if(l<3||t<3||r>=w-3||b>=h-3||W*H<n*.09||W/H<.64||W/H>1.55||len<1.8*(W+H))continue;
+      const mw=W+4,mh=H+4,mask=new Uint8Array(mw*mh);
+      for(let j=0;j<len;j++){const p=stack[j],x=p%w;mask[((p-x)/w-t+2)*mw+x-l+2]=1}
+      const fill=fillHolesMask(mask,mw,mh);
+      let count=0;
+      for(let i=0;i<mask.length;i++){mask[i]|=fill[i];count+=mask[i]}
+      if(count<.31*W*H||count-len<.04*W*H)continue;
+      const match=identifySheet(mask,mw,mh);
+      if(!match)continue;
+      // Reject page edges and dark backgrounds by checking for white outside the ink.
+      let good=0,total=0,sum=0;
+      for(let y=2;y<mh-2;y+=2)for(let x=2;x<mw-2;x++){
+        const i=y*mw+x;
+        if(!mask[i])continue;
+        for(const off of [-1,1,-mw,mw])if(!mask[i+off]){
+          const p=(t+y-2)*w+l+x-2;
+          const v=lum[p+2*(off===mw?w:off===-mw?-w:off)];
+          if(v>98)good++;
+          sum+=v;total++;
+        }
+      }
+      if(!total||good/total<.76)continue;
+      if(!best||count>best.count)best={l,t,mw,mh,match,mask,count,gain:Math.min(1.65,248*total/Math.max(1,sum))};
+    }
+    if(!best)continue;
+    const {l,t,mw,mh,match,mask,gain}=best;
+    const c=document.createElement('canvas');c.width=mw;c.height=mh;
+    const ctx=c.getContext('2d'),out=ctx.createImageData(mw,mh);
+    for(let y=2;y<mh-2;y++)for(let x=2;x<mw-2;x++){
+      const i=y*mw+x;if(!mask[i])continue;
+      const k=((t+y-2)*w+l+x-2)*4;
+      for(let j=0;j<3;j++)out.data[i*4+j]=pixels[k+j]*gain;
+      out.data[i*4+3]=255;
+    }
+    ctx.putImageData(out,0,0);
+    return {canvas:c,match};
+  }
+  return null;
+}
+
+
 function processCanvas(src){
   const work=fitCanvas(src,900);
+  if(S.mode==='sheet'){
+    const result=sheetCut(work);
+    if(!result)return null;
+    const {match,canvas}=result;
+    let c=fitCanvas(rotCanvas(canvas,match.rot),520);
+    if(S.sticker)c=stickerize(c);
+    return {canvas:c,kind:S.forceKind==='auto'?match.kind:S.forceKind,note:'A4 도안에서 굵은 선 안쪽만 가져왔어요.'};
+  }
   let res=null, drawMode=S.mode==='draw', note='';
   if(!drawMode){ res=paperCut(work); if(res&&res.paperFull){ drawMode=true; res=null; note='흰 종이가 화면을 가득 채워서 그림만 오려냈어요.'; } }
   if(drawMode) res=cutout(work);
@@ -1210,8 +1343,9 @@ function processCanvas(src){
   if(drawMode&&S.sticker) c=stickerize(c);
   return {canvas:c, kind:kind.kind, note};
 }
-async function addFromCanvas(src, name,requireStorage=false){
-  const r=processCanvas(src);
+async function addFromCanvas(src,name,requireStorage=false,prepared=null){
+  const r=prepared||processCanvas(src);
+  if(!r&&S.mode==='sheet'){toast('굵은 테두리를 찾지 못했어요. A4 한 장을 바로 위에서 선명하게 찍어 주세요.',5000);return false;}
   if(!r){ toast(S.mode==='paper'?'종이를 찾지 못했어요. 어두운 바닥 위에서 종이 전체가 보이게 찍어 주세요.':'그림을 찾지 못했어요. ‘배경 지우기 강도’를 낮춰 보세요.',4000); return false; }
   const url=r.canvas.toDataURL('image/png');
   const rec={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7), name:(name||'').trim(), dataURL:url, created:Date.now(), kind:r.kind};
@@ -1417,7 +1551,20 @@ function presentReview(doc,data){
   img.src=data.img;img.style.cssText='max-width:140px;max-height:120px';
   nick.value=String(data.name||'').slice(0,20);nick.maxLength=20;nick.placeholder='별명 (선택)';nick.style.width='130px';
   accept.textContent='전시하기';decline.textContent='제외하기';accept.className='btn gold';decline.className='btn';
-  row.append(img,nick,accept,decline);$('#review').append(row);inbox.set(key,row);
+  const preview=document.createElement('div'),caption=document.createElement('div');
+  preview.style.cssText='display:grid;justify-items:center;align-items:center;gap:6px;max-width:180px;font-size:13px;text-align:center;color:#ffdf9b';
+  let prepared=null;
+  function refreshReview(){
+    if(!img.naturalWidth||accept.hidden)return;
+    prepared=processCanvas(fitCanvas(img,1600));preview.replaceChildren();accept.disabled=!prepared;
+    if(prepared){
+      const c=prepared.canvas;c.style.cssText='max-width:145px;max-height:128px;width:auto;height:auto';
+      preview.append(c);caption.textContent='전시 미리보기 · '+KIND[prepared.kind].name;
+    }else caption.textContent=S.mode==='sheet'?'테두리를 못 찾았어요. 도안 전체를 다시 찍거나 인식 방식을 확인하세요.':'모양을 인식할 수 없어요. 인식 방식을 확인하세요.';
+    preview.append(caption);
+  }
+  row.refreshReview=refreshReview;accept.disabled=true;img.decode().then(refreshReview,()=>{preview.textContent='사진을 열 수 없어요.'});
+  row.append(img,preview,nick,accept,decline);$('#review').append(row);inbox.set(key,row);
   const remove=async()=>{
     await doc.ref.delete();row.remove();inbox.delete(key);
   };
@@ -1425,7 +1572,7 @@ function presentReview(doc,data){
     ensureAudio();decline.disabled=true;
     try{
       await img.decode();
-      if(!await addFromCanvas(fitCanvas(img,1600),nick.value,true))return;
+      if(!prepared||!await addFromCanvas(null,nick.value,true,prepared))return;
       accept.hidden=true;decline.textContent='서버 삭제 재시도';
       await remove();
     }finally{decline.disabled=false}
@@ -1437,6 +1584,9 @@ function presentReview(doc,data){
 }
 let activeDb=null,activeKey='',stopFeed=null,liveUrl='',timer=0,busyIntake=false;
 const inbox=new Map(),processing=new Map();
+for(const id of ['mode','forceKind','sticker','fillHoles','despeckle','edgeRemove','thr']){
+  $('#'+id).addEventListener('change',()=>{for(const row of inbox.values())row.refreshReview?.()});
+}
 function statusLine(t){$('#cloudStatus').textContent=t}
 function newCode(){return Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')}
 function failCloud(e){
@@ -1508,7 +1658,7 @@ async function cloudConnect(resume){
     const photos=collection(intake.room);
     await photos.limit(1).get({source:'server'});
     follow(intake,photos);
-    const url=new URL('send.html?v=2',base);
+    const url=new URL('send.html?v=3',base);
     url.hash=new URLSearchParams({r:intake.room,p:cfg.projectId,k:cfg.apiKey,pub:intake.pub,t:intake.until}).toString();
     if(!window.QRCode)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js');
     const box=$('#qrBox');box.textContent='';

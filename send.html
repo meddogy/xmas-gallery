@@ -125,7 +125,7 @@ details ol,details ul{margin:8px 0 4px;padding-left:20px;line-height:1.75;color:
 const $ = s => document.querySelector(s);
 const FONT = '"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif';
 const SERIF = '"Gowun Batang","Nanum Myeongjo","AppleMyungjo","Batang",serif';
-const QS = new URLSearchParams(location.hash.slice(1)||location.search);
+const QS = new URLSearchParams(location.hash.slice(1));
 const FB_VER = '10.12.2';
 function loadScript(src){ return new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=src; s.onload=res; s.onerror=rej; document.head.appendChild(s); }); }
 async function loadFirebase(){
@@ -140,15 +140,42 @@ function fbDb(apiKey, projectId){
 }
 
 /* ================= 휴대폰 '그림 보내기' 화면 ================= */
+function asBytes(str){
+  return Uint8Array.from(atob(str.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0));
+}
+function asBase64(bytes){
+  let str='';
+  for(let i=0;i<bytes.length;i+=8192)str+=String.fromCharCode(...bytes.subarray(i,i+8192));
+  return btoa(str);
+}
+const wrapAlg={name:'RSA-OAEP',hash:'SHA-256'};
+function payloadAlg(room,iv){return {name:'AES-GCM',iv,additionalData:new TextEncoder().encode('X1:'+room)}}
+async function sealPhoto(room,pub,url,name){
+  if(!url.startsWith('data:image/jpeg;base64,')||url.length>990000)throw Error('size');
+  const key=await crypto.subtle.importKey('spki',asBytes(pub),wrapAlg,false,['wrapKey']);
+  if(key.algorithm.modulusLength!==2048)throw Error('key');
+  const aes=await crypto.subtle.generateKey({name:'AES-GCM',length:256},true,['encrypt']);
+  const nick=new TextEncoder().encode(name.trim().slice(0,20));
+  const img=asBytes(url.split(',')[1]);
+  const plain=new Uint8Array(1+nick.length+img.length);
+  plain[0]=nick.length;plain.set(nick,1);plain.set(img,1+nick.length);
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const wrapped=await crypto.subtle.wrapKey('raw',aes,key,wrapAlg);
+  const sealed=await crypto.subtle.encrypt(payloadAlg(room,iv),aes,plain);
+  const packet=new Uint8Array(268+sealed.byteLength);
+  packet.set(new Uint8Array(wrapped));packet.set(iv,256);packet.set(new Uint8Array(sealed),268);
+  return 'X1.'+asBase64(packet);
+}
+
 phoneMode();
 function phoneMode(){
-  const room=(QS.get('r')||'').replace(/[^a-z0-9]/gi,''), projectId=QS.get('p')||'', apiKey=QS.get('k')||'';
+  const room=QS.get('r')||'', projectId=QS.get('p')||'', apiKey=QS.get('k')||'', pub=QS.get('pub')||'', until=Number(QS.get('t'));
   document.title='★ 그림을 하늘로 보내요';
   document.body.innerHTML=`
   <div class="ph">
     <div class="ph-star">★</div>
     <h1>그림을 하늘로 보내요</h1>
-    <p>종이를 <b>어두운 바닥</b> 위에 놓고<br>바로 위에서 종이 전체가 나오게 찍어 주세요.<br>얼굴과 실명은 빼고 그림만 보내세요.<br>사진과 별명은 전시를 위해 Firebase로 전송되고<br>운영자 확인 후 행사장 화면에 표시됩니다.</p>
+    <p>종이를 <b>어두운 바닥</b> 위에 놓고<br>바로 위에서 종이 전체가 나오게 찍어 주세요.<br>얼굴과 실명은 빼고 그림만 보내세요.<br>사진과 별명은 이 기기에서 암호화해 Firebase로 보내며<br>운영자 확인 후 행사장 화면에 표시됩니다.</p>
     <div id="phStep1" style="width:100%">
       <label class="ph-btn gold">📷 그림 찍기<input type="file" accept="image/*" capture="environment" id="phCam" hidden></label>
       <label class="ph-link">또는 앨범에서 고르기<input type="file" accept="image/*" id="phAlbum" hidden></label>
@@ -170,8 +197,9 @@ function phoneMode(){
   </div>`;
   const $p=s=>document.querySelector(s), msg=t=>{ $p('#phMsg').textContent=t||''; };
   const step=n=>{ ['#phStep1','#phStep2','#phStep3'].forEach((s,i)=>$p(s).style.display=(i===n-1)?'block':'none'); msg(''); };
-  if(!/^[a-f0-9]{32}$/.test(room)||!projectId||!apiKey){ msg('QR 정보가 올바르지 않아요. 전시 화면의 QR을 다시 찍어 주세요.'); $p('#phStep1').style.display='none'; return; }
-  // Load the transfer SDK on submission.
+  if(!/^[a-f0-9]{32}$/.test(room)||!/^([a-z][a-z0-9-]{4,28}[a-z0-9])$/.test(projectId)||!/^AIza[\w-]{35}$/.test(apiKey)||!/^[-_A-Za-z0-9]{392}$/.test(pub)||!Number.isSafeInteger(until)||until<=Date.now()||!window.crypto?.subtle){
+    msg('만료되었거나 사용할 수 없는 QR입니다. 새 QR을 기본 브라우저로 열어 주세요.');$p('#phStep1').style.display='none';return;
+  }
   let dataUrl='';
   async function prep(file){
     const url=URL.createObjectURL(file);
@@ -193,11 +221,18 @@ function phoneMode(){
   $p('#phSend').addEventListener('click',async()=>{
     const b=$p('#phSend'); b.disabled=true; b.textContent='보내는 중…'; msg('');
     try{
+      $p('#phRetake').disabled=true;
+      if(Date.now()>=until)throw Error('expired');
+      const img=await sealPhoto(room,pub,dataUrl,$p('#phName').value);
       await loadFirebase();
       const db=fbDb(apiKey,projectId);
-      await db.collection('entries').doc(room).collection('photos').add({img:dataUrl, name:($p('#phName').value||'').trim().slice(0,20), created:firebase.firestore.FieldValue.serverTimestamp()});
-      $p('#phName').value=''; step(3);
-    }catch(err){ msg(err.code==='permission-denied'?'접수가 닫혔거나 QR이 만료됐어요. 운영자에게 문의해 주세요.':'전송 실패 · 인터넷 연결을 확인해 주세요.'); }
+      if(Date.now()>=until)throw Error('expired');
+      await db.collection('rooms').doc(room).collection('photos').add({img,name:'',created:firebase.firestore.FieldValue.serverTimestamp()});
+      dataUrl='';$p('#phPrev').removeAttribute('src');$p('#phName').value='';step(3);
+    }catch(err){
+      msg(err.message==='expired'?'QR이 만료됐어요. 새 QR을 찍어 주세요.':err.message==='size'?'사진이 너무 큽니다. 다시 찍어 주세요.':'전송 실패 · 연결을 확인하고 새 QR로 시도해 주세요.');
+    }
+    $p('#phRetake').disabled=false;
     b.disabled=false; b.textContent='✨ 하늘로 보내기';
   });
 }

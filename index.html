@@ -90,8 +90,8 @@ details ol,details ul{margin:8px 0 4px;padding-left:20px;line-height:1.75;color:
 #modal .row{justify-content:flex-end}
 .qrgrid{display:grid;grid-template-columns:1fr 230px;gap:14px;align-items:start}
 @media (max-width:600px){.qrgrid{grid-template-columns:1fr}}
-#qrBox{width:230px;height:230px;border-radius:14px;background:#fff;display:grid;place-items:center;color:#667;font-size:13px;text-align:center;padding:10px;margin:0 auto}
-#qrBox img,#qrBox canvas{width:100%!important;height:auto!important}
+#largeQR::backdrop{background:#080e2ce6} #qrBox{grid-template-columns:minmax(0,1fr);width:230px;height:230px;border-radius:14px;background:#fff;display:grid;place-items:center;color:#667;font-size:13px;text-align:center;padding:10px;margin:0 auto}
+#qrBox img,#qrBox canvas{image-rendering:pixelated;width:100%!important;height:auto!important}
 #cloudStatus{margin-top:10px;padding:10px 12px;border-radius:10px;background:#0e1430;border:1px solid var(--line);font-size:13px;line-height:1.6;color:var(--muted)}
 #cloudStatus b{color:var(--green)} #cloudStatus .warn{color:#ffb98a}
 /* 휴대폰 보내기 화면 */
@@ -522,35 +522,37 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <div class="field">Firebase 설정 (처음 한 번만 붙여 넣기)
             <textarea id="fbCfg" rows="3" placeholder="const firebaseConfig = { apiKey: &quot;...&quot;, projectId: &quot;...&quot;, ... };  ← 통째로 붙여 넣으세요"></textarea>
           </div>
-          <div class="field">휴대폰이 접속할 이 화면의 인터넷 주소
-            <input type="text" id="baseUrl" placeholder="예: https://아이디.github.io/xmas-gallery/">
+          <div class="field">전시 주소
+            <input type="text" id="baseUrl" readonly placeholder="예: https://아이디.github.io/xmas-gallery/">
           </div>
           <div class="row">
             <button class="btn gold" id="btnCloud">QR 접수 열기</button>
-            <button class="btn ghost" id="btnNewRoom" title="새 사진 접수 종료">접수 종료</button>
+            <button class="btn ghost" id="btnNewRoom" title="지금 표시하는 QR 내리기">QR 내리기</button>
           </div>
           <div id="cloudStatus">아직 연결하지 않았습니다.</div>
         </div>
         <div>
           <div id="qrBox"><span>QR이 여기에 나타납니다</span></div>
           <div class="row" style="justify-content:center;margin-top:8px">
-            <button class="btn ghost" id="btnCopyLink">🔗 링크 복사</button>
+            <button class="btn" id="btnLargeQR">QR 크게 보기</button>
+            <button class="btn ghost" id="btnCopyLink">링크 복사</button>
+            <dialog id="largeQR" style="background:#fff;color:#171736;border:0;border-radius:16px;text-align:center;padding:3vmin;margin:auto">
+              <h2 style="color:#302555;justify-content:center">내 그림을 하늘로 보내요</h2>
+              <img alt="그림 접수 QR" style="width:70vmin;height:70vmin;display:block;margin:2vmin auto;image-rendering:pixelated">
+              <button class="btn" style="background:#27284c;color:white">닫기</button>
+            </dialog>
           </div>
         </div>
       </div>
       <div id="review" aria-live="polite"></div>
       <details>
-        <summary>처음 한 번 준비하기 · 전시용 노트북에서 설정</summary>
+        <summary>암호화 QR 이용 안내</summary>
         <ol>
-          <li>현장 촬영·파일 등록만 쓰는 경우 이 절차를 건너뛰세요. QR은 배포된 HTTPS 주소에서 사용합니다.</li>
-          <li><a href="https://console.firebase.google.com/" target="_blank" rel="noopener noreferrer" style="color:#ffe6ba">Firebase 콘솔</a>에서 기존 전시 전용 프로젝트와 기본 Firestore 데이터베이스를 확인하세요. Authentication에서 익명 로그인을 켜세요.</li>
-          <li>프로젝트 설정에서 기존 웹 앱을 선택하고 firebaseConfig를 위에 붙여 넣으세요. 서비스 계정 키는 넣지 마세요.</li>
-          <li>아래 버튼으로 현재 브라우저의 운영자 전용 규칙을 만드세요. 전시 전용 프로젝트의 Firestore 규칙 탭에 복사해 게시하세요. 다른 서비스와 함께 쓰는 데이터베이스의 규칙을 덮어쓰지 마세요.</li>
-          <li>QR 접수를 열고 휴대폰으로 시험 그림을 보내세요. 대기 사진과 별명을 확인한 뒤 전시하기를 누르세요. QR은 현장에서만 공유하세요.</li>
-          <li>행사 후 접수 종료를 누르고, 대기 사진을 처리하고, 콘솔에서 남은 사진을 확인하세요. 접수 시간은 최대 8시간입니다. 브라우저 변경 또는 사이트 데이터 삭제 후에는 운영자 규칙을 다시 만드세요.</li>
+          <li>전시 노트북의 일반 창에서 Firebase 웹 설정을 한 번 입력하고 QR 접수를 여세요. 기존 인증과 규칙을 그대로 사용합니다.</li>
+          <li>사진과 별명은 휴대폰에서 암호화합니다. QR을 만든 브라우저에만 열쇠가 보관됩니다. 접수가 끝날 때까지 사이트 데이터를 지우지 마세요.</li>
+          <li>새 QR만 현장에서 공유하세요. 다른 사람이 접수 자료를 삭제할 수 있습니다. QR을 내려도 기존 링크는 발급 후 8시간까지 전송할 수 있어요.</li>
+          <li>그림을 확인하고 전시하거나 제외하면 서버에서 삭제를 요청합니다. 승인한 그림은 이 브라우저에 저장됩니다.</li>
         </ol>
-        <button class="btn" id="btnCopyRules">이 브라우저 전용 규칙 만들기·복사</button>
-        <textarea id="ruleBox" readonly hidden rows="9" style="width:100%"></textarea>
       </details>
     </section>
 
@@ -783,68 +785,9 @@ function fbDb(apiKey, projectId){
 }
 
 /* ================= 휴대폰 '그림 보내기' 화면 ================= */
-if(QS.has('send')){ phoneMode(); return; }
-function phoneMode(){
-  const room=(QS.get('r')||'').replace(/[^a-z0-9]/gi,''), projectId=QS.get('p')||'', apiKey=QS.get('k')||'';
-  document.title='★ 그림을 하늘로 보내요';
-  document.body.innerHTML=`
-  <div class="ph">
-    <div class="ph-star">★</div>
-    <h1>그림을 하늘로 보내요</h1>
-    <p>종이를 <b>어두운 바닥</b> 위에 놓고<br>바로 위에서 종이 전체가 나오게 찍어 주세요.<br>얼굴과 실명은 빼고 그림만 보내세요.<br>사진과 별명은 전시를 위해 Firebase로 전송되고<br>운영자 확인 후 행사장 화면에 표시됩니다.</p>
-    <div id="phStep1" style="width:100%">
-      <label class="ph-btn gold">📷 그림 찍기<input type="file" accept="image/*" capture="environment" id="phCam" hidden></label>
-      <label class="ph-link">또는 앨범에서 고르기<input type="file" accept="image/*" id="phAlbum" hidden></label>
-    </div>
-    <div id="phStep2" style="width:100%;display:none">
-      <img id="phPrev" alt="찍은 그림">
-      <p style="margin:12px 0 6px">화면에 별명을 함께 띄울까요? (선택)</p>
-      <input type="text" id="phName" maxlength="20" placeholder="예: 반짝별">
-      <button class="ph-btn gold" id="phSend">✨ 하늘로 보내기</button>
-      <button class="ph-btn" id="phRetake">다시 찍기</button>
-    </div>
-    <div id="phStep3" style="width:100%;display:none">
-      <div class="ph-done">✨</div>
-      <h2>보냈어요!</h2>
-      <p style="margin:8px 0 16px">앞에 있는 큰 화면을 보세요.<br>운영자가 그림을 확인한 뒤 띄워 드려요.</p>
-      <button class="ph-btn gold" id="phMore">📷 한 장 더 찍기</button>
-    </div>
-    <div id="phMsg"></div>
-  </div>`;
-  const $p=s=>document.querySelector(s), msg=t=>{ $p('#phMsg').textContent=t||''; };
-  const step=n=>{ ['#phStep1','#phStep2','#phStep3'].forEach((s,i)=>$p(s).style.display=(i===n-1)?'block':'none'); msg(''); };
-  if(!/^[a-f0-9]{32}$/.test(room)||!projectId||!apiKey){ msg('QR 정보가 올바르지 않아요. 전시 화면의 QR을 다시 찍어 주세요.'); $p('#phStep1').style.display='none'; return; }
-  // Load the transfer SDK on submission.
-  let dataUrl='';
-  async function prep(file){
-    const url=URL.createObjectURL(file);
-    try{ const im=await loadImg(url); let c=fitCanvas(im,1280), q=0.85, d=c.toDataURL('image/jpeg',q);
-      while(d.length>900000&&q>0.45){ q-=0.1; d=c.toDataURL('image/jpeg',q); }
-      if(d.length>900000){ c=fitCanvas(c,900); d=c.toDataURL('image/jpeg',0.7); }
-      return d; } finally { URL.revokeObjectURL(url); }
-  }
-  async function onPick(e){
-    const f=e.target.files[0]; e.target.value=''; if(!f) return;
-    msg('사진을 준비하는 중…');
-    try{ dataUrl=await prep(f); $p('#phPrev').src=dataUrl; step(2); }
-    catch(err){ msg('이 사진은 열 수 없어요. 아이폰이라면 설정 → 카메라 → 포맷 → ‘높은 호환성’으로 바꿔 주세요.'); }
-  }
-  $p('#phCam').addEventListener('change',onPick);
-  $p('#phAlbum').addEventListener('change',onPick);
-  $p('#phRetake').addEventListener('click',()=>step(1));
-  $p('#phMore').addEventListener('click',()=>{ step(1); $p('#phCam').click(); });
-  $p('#phSend').addEventListener('click',async()=>{
-    const b=$p('#phSend'); b.disabled=true; b.textContent='보내는 중…'; msg('');
-    try{
-      await loadFirebase();
-      const db=fbDb(apiKey,projectId);
-      await db.collection('entries').doc(room).collection('photos').add({img:dataUrl, name:($p('#phName').value||'').trim().slice(0,20), created:firebase.firestore.FieldValue.serverTimestamp()});
-      $p('#phName').value=''; step(3);
-    }catch(err){ msg(err.code==='permission-denied'?'접수가 닫혔거나 QR이 만료됐어요. 운영자에게 문의해 주세요.':'전송 실패 · 인터넷 연결을 확인해 주세요.'); }
-    b.disabled=false; b.textContent='✨ 하늘로 보내기';
-  });
-}
+if(QS.has('send')){document.body.textContent='이전 QR입니다. 행사장에서 새 QR을 찍어 주세요.';return;}
 
+// 전시 설정
 const KIND = {
   star:  {icon:'★', name:'별',    act:'하늘 높이 올라가 반짝여요', pc:'255,224,150'},
   heart: {icon:'♥', name:'하트',  act:'두근두근 뛰며 떠다녀요',   pc:'255,150,185'},
@@ -1435,47 +1378,39 @@ async function scanFolder(){
 }
 
 /* ---------------- QR로 바로 보내기 (Firebase) ---------------- */
-const RULES="rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    function operator() {\n      return request.auth != null && request.auth.uid == 'HOST_UID';\n    }\n    function openRoom(room) {\n      let gate = get(/databases/$(database)/documents/control/intake).data;\n      return gate.room == room && gate.started + duration.value(8, 'h') > request.time;\n    }\n    match /control/intake {\n      allow read, write: if operator();\n    }\n    match /entries/{room}/photos/{photo} {\n      allow read, delete: if operator();\n      allow create: if request.resource.data.keys().hasOnly(['img','name','created'])\n        && request.resource.data.created == request.time\n        && request.resource.data.name is string && request.resource.data.name.size() <= 20\n        && request.resource.data.img is string\n        && request.resource.data.img.size() < 950000\n        && request.resource.data.img.matches('^data:image/jpeg;base64,.*')\n        && openRoom(room);\n    }\n  }\n}\r\n";
 function parseCfg(txt){
   const k=(String(txt||'').match(/apiKey["']?\s*:\s*["']([^"']+)["']/)||[])[1];
   const p=(String(txt||'').match(/projectId["']?\s*:\s*["']([^"']+)["']/)||[])[1];
   return k&&p?{apiKey:k,projectId:p}:null;
 }
-let activeDb=null,activeKey='',owner='',stopFeed=null,liveUrl='',ruleText='',timer=0;
-const inbox=new Map();
-function statusLine(t){$('#cloudStatus').textContent=t}
-function newCode(){return Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')}
-async function operatorDb(){
-  const cfg=parseCfg($('#fbCfg').value);
-  if(!cfg)throw Error('먼저 전시 전용 Firebase 웹 앱 설정을 붙여 넣어 주세요.');
-  const key=cfg.projectId+'|'+cfg.apiKey;
-  if(activeDb&&key===activeKey)return activeDb;
-  if(activeKey&&activeKey!==key)throw Error('기존 QR 접수를 닫고 새로고침한 뒤 연결하세요.');
-  await loadFirebase();
-  if(!firebase.auth)await loadScript('https://www.gstatic.com/firebasejs/'+FB_VER+'/firebase-auth-compat.js');
-  const db=fbDb(cfg.apiKey,cfg.projectId),auth=db.app.auth();
-  const who=await new Promise((ok,no)=>{const off=auth.onAuthStateChanged(u=>{off();ok(u)},no)});
-  const user=who||(await auth.signInAnonymously()).user;
-  if(!/^[a-zA-Z0-9_-]{10,128}$/.test(user.uid))throw Error('운영자 인증에 실패했습니다.');
-  activeDb=db;activeKey=key;owner=user.uid;
-  ruleText=RULES.replace('HOST_UID',owner);return db;
+function asBytes(str){
+  return Uint8Array.from(atob(str.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0));
 }
-function failCloud(e){
-  statusLine('⚠ '+(e.code==='permission-denied'?'이 노트북에서 규칙을 다시 만든 뒤 전시 전용 Firestore에 게시해 주세요.':e.code==='auth/operation-not-allowed'?'Firebase Authentication에서 익명 로그인을 켜 주세요.':e.message||'연결을 확인해 주세요.'));
+function asBase64(bytes){
+  let str='';
+  for(let i=0;i<bytes.length;i+=8192)str+=String.fromCharCode(...bytes.subarray(i,i+8192));
+  return btoa(str);
 }
-async function action(btn,fn){
-  if(btn.disabled)return;
-  btn.disabled=true;
-  try{await fn()}catch(err){failCloud(err)}finally{btn.disabled=false}
+const wrapAlg={name:'RSA-OAEP',hash:'SHA-256'};
+function payloadAlg(room,iv){return {name:'AES-GCM',iv,additionalData:new TextEncoder().encode('X1:'+room)}}
+async function newIntake(){
+  const pair=await crypto.subtle.generateKey({...wrapAlg,modulusLength:2048,publicExponent:new Uint8Array([1,0,1])},false,['wrapKey','unwrapKey']);
+  const pub=asBase64(new Uint8Array(await crypto.subtle.exportKey('spki',pair.publicKey))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+  return {privateKey:pair.privateKey,pub,room:newCode(),until:Date.now()+28800000};
 }
-$('#btnCopyRules').onclick=e=>action(e.currentTarget,async()=>{
-  statusLine('운영자 인증 중…');await operatorDb();
-  $('#ruleBox').hidden=false;$('#ruleBox').value=ruleText;
-  try{await navigator.clipboard.writeText(ruleText);statusLine('규칙을 복사했습니다. 전시 전용 Firestore에 게시한 뒤 QR을 여세요.')}
-  catch(e){$('#ruleBox').select();statusLine('아래 규칙을 복사해 전시 전용 Firestore에 게시하세요.')}
-});
-function presentReview(doc){
-  const data=doc.data(),key=doc.ref.path;
+async function openPhoto({room,privateKey},value){
+  if(typeof value!=='string'||!value.startsWith('X1.')||value.length>=1000000)throw Error('format');
+  const packet=asBytes(value.slice(3));
+  if(packet.length<289)throw Error('size');
+  const aes=await crypto.subtle.unwrapKey('raw',packet.subarray(0,256),privateKey,wrapAlg,{name:'AES-GCM',length:256},false,['decrypt']);
+  const raw=new Uint8Array(await crypto.subtle.decrypt(payloadAlg(room,packet.subarray(256,268)),aes,packet.subarray(268)));
+  const n=raw[0],img=raw.subarray(n+1);
+  if(n>60||img[0]!==255||img[1]!==216||img[2]!==255)throw Error('format');
+  const name=new TextDecoder('utf-8',{fatal:true}).decode(raw.subarray(1,1+n)).slice(0,20);
+  return {name,img:'data:image/jpeg;base64,'+asBase64(img)};
+}
+function presentReview(doc,data){
+  const key=doc.ref.path;
   if(inbox.has(key)||typeof data.img!=='string'||!data.img.startsWith('data:image/jpeg;base64,'))return;
   const row=document.createElement('div'),img=new Image(),nick=document.createElement('input'),accept=document.createElement('button'),decline=document.createElement('button');
   row.className='row';row.style.cssText='margin:8px 0;align-items:center;flex-wrap:wrap';
@@ -1500,60 +1435,111 @@ function presentReview(doc){
     await remove();
   });
 }
-function clearCode(){
-  clearTimeout(timer);$('#qrBox').textContent='접수가 닫혔습니다';liveUrl='';
-  $('#btnCopyLink').disabled=true;
+let activeDb=null,activeKey='',stopFeed=null,liveUrl='',timer=0,busyIntake=false;
+const inbox=new Map(),processing=new Map();
+function statusLine(t){$('#cloudStatus').textContent=t}
+function newCode(){return Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')}
+function failCloud(e){
+  statusLine('⚠ '+(e.code==='permission-denied'?'접수 권한을 확인하세요.':e.message||'인터넷 연결을 확인하고 다시 시도하세요.'));
 }
-function follow(room){
+async function action(btn,fn){
+  if(btn.disabled)return;
+  btn.disabled=true;
+  try{await fn()}catch(err){failCloud(err)}finally{btn.disabled=false}
+}
+function clearCode(){
+  clearTimeout(timer);$('#qrBox').textContent='접수가 닫혔습니다';$('#qrBox').removeAttribute('title');liveUrl='';
+  $('#btnCopyLink').disabled=$('#btnLargeQR').disabled=$('#btnNewRoom').disabled=true;
+  $('#largeQR').close();$('#largeQR img').removeAttribute('src');
+}
+function follow(intake,photos){
   if(stopFeed)stopFeed();
-  stopFeed=activeDb.collection('entries').doc(room).collection('photos').onSnapshot(snap=>{
-    for(const c of snap.docChanges()){
-      if(c.type==='added')presentReview(c.doc);
-      if(c.type==='removed'){const k=c.doc.ref.path;inbox.get(k)?.remove();inbox.delete(k)}
+  processing.clear();
+  stopFeed=photos.onSnapshot(snap=>{
+    for(const change of snap.docChanges()){
+      const doc=change.doc,k=doc.ref.path;
+      if(change.type==='removed'){processing.delete(k);inbox.get(k)?.remove();inbox.delete(k);continue}
+      if(inbox.has(k)||processing.has(k))continue;
+      processing.set(k,doc);
+      openPhoto(intake,doc.data().img).then(data=>{
+        if(processing.get(k)===doc)presentReview(doc,data);
+      }).catch(()=>{}).finally(()=>{if(processing.get(k)===doc)processing.delete(k)});
     }
   },e=>{clearCode();failCloud(e)});
 }
 async function cloudConnect(resume){
-  if(location.protocol!=='https:')throw Error('QR은 배포된 HTTPS 주소에서 사용할 수 있어요. 파일로 열었을 때는 별 그림 시험 또는 사진 파일 직접 추가를 사용하세요.');
-  const base=new URL($('#baseUrl').value.trim());
-  if(base.protocol!=='https:'||location.origin!==base.origin||base.pathname!==location.pathname)throw Error('배포된 HTTPS 전시 주소를 노트북에서 연 뒤 QR을 만드세요.');
-  const cfg=parseCfg($('#fbCfg').value);
-  statusLine('접수 상태 확인 중…');
-  const db=await operatorDb(),gate=db.doc('control/intake');
-  let state=(await gate.get({source:'server'})).data();
-  let until=(state?.started?.toMillis()||0)+28800000;
-  if(!state||until<=Date.now()){
-    if(resume){
-      clearCode();if(S.room&&/^[a-f0-9]{32}$/.test(S.room))follow(S.room);
-      statusLine('접수가 닫혔습니다. 남은 사진을 확인하세요.');return;
+  if(busyIntake)return;
+  busyIntake=true;
+  try{
+    const base=new URL(location.origin+location.pathname);
+    if(base.protocol!=='https:'||!crypto.subtle)throw Error('HTTPS 전시 주소에서 QR을 열어 주세요.');
+    const cfg=parseCfg($('#fbCfg').value);
+    if(!cfg||!/^AIza[\w-]{35}$/.test(cfg.apiKey)||!/^([a-z][a-z0-9-]{4,28}[a-z0-9])$/.test(cfg.projectId))throw Error('Firebase 웹 앱의 설정을 확인해 주세요.');
+    const key=cfg.projectId+'|'+cfg.apiKey;
+    if(activeKey&&activeKey!==key)throw Error('설정을 바꾼 뒤에는 새로고침하세요.');
+    const slot='intake.v1.'+cfg.projectId;
+    let intake=await metaGet(slot);
+    if(resume&&!intake?.privateKey)return;
+    statusLine('암호화 접수함 연결 중…');
+    await loadFirebase();
+    activeDb=fbDb(cfg.apiKey,cfg.projectId);activeKey=key;
+    const collection=r=>activeDb.collection('rooms').doc(r).collection('photos');
+    if(intake?.privateKey&&intake.until<=Date.now()){
+      clearCode();S.cloudOn=false;saveS();
+      const photos=collection(intake.room);
+      let pending=resume||inbox.size||processing.size;
+      if(!pending){
+        const old=await photos.get({source:'server'});
+        for(const doc of old.docs){
+          try{await openPhoto(intake,doc.data().img);pending=true;break}catch{}
+        }
+      }
+      if(pending){
+        follow(intake,photos);
+        statusLine('이전 접수함을 확인하세요. 사진을 모두 처리한 뒤 QR 접수를 다시 여세요.');return;
+      }
+      intake=null;
     }
-    if(inbox.size)throw Error('대기 중인 사진을 먼저 처리하세요.');
-    if(state?.room&&state.room!==S.room){S.room=state.room;saveS()}
-    if(S.room&&/^[a-f0-9]{32}$/.test(S.room)){
-      const pending=await db.collection('entries').doc(S.room).collection('photos').limit(1).get({source:'server'});
-      if(!pending.empty){follow(S.room);throw Error('이전 접수함의 사진을 먼저 처리하세요.')}
+    if(!intake?.privateKey){
+      intake=await newIntake();
+      if(!await metaPut(slot,intake)||(await metaGet(slot))?.privateKey?.type!=='private')throw Error('키를 저장할 수 없어요. 일반 창과 저장 공간을 확인하세요.');
     }
-    await gate.set({room:newCode(),started:firebase.firestore.FieldValue.serverTimestamp()});
-    state=(await gate.get({source:'server'})).data();until=state.started.toMillis()+28800000;
-  }
-  S.room=state.room;S.cloudOn=true;saveS();follow(S.room);
-  base.search='';base.hash='';base.pathname=new URL('send.html',base).pathname;base.hash=new URLSearchParams({send:'1',r:S.room,p:cfg.projectId,k:cfg.apiKey}).toString();
-  liveUrl=base.href;
-  if(!window.QRCode)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js');
-  const box=$('#qrBox');box.innerHTML='';
-  new QRCode(box,{text:liveUrl,width:420,height:420,correctLevel:QRCode.CorrectLevel.M});
-  $('#btnCopyLink').disabled=false;clearTimeout(timer);
-  statusLine('● 접수 중 · '+new Date(until).toLocaleString('ko-KR')+'까지 · 아래 사진을 확인한 후 전시하세요.');
-  timer=setTimeout(()=>{clearCode();statusLine('8시간이 지나 접수가 종료됐습니다.')},Math.max(1,until-Date.now()));
+    S.room=intake.room;S.cloudOn=true;S.fbCfg=$('#fbCfg').value;saveS();
+    const photos=collection(intake.room);
+    await photos.limit(1).get({source:'server'});
+    follow(intake,photos);
+    const url=new URL('send.html?v=2',base);
+    url.hash=new URLSearchParams({r:intake.room,p:cfg.projectId,k:cfg.apiKey,pub:intake.pub,t:intake.until}).toString();
+    if(!window.QRCode)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js');
+    const box=$('#qrBox');box.textContent='';
+    new QRCode(box,{text:url.href,width:970,height:970,correctLevel:QRCode.CorrectLevel.M});
+    box.removeAttribute('title');liveUrl=url.href;
+    $('#btnCopyLink').disabled=$('#btnLargeQR').disabled=$('#btnNewRoom').disabled=false;
+    clearTimeout(timer);
+    statusLine('● 암호화 접수 중 · '+new Date(intake.until).toLocaleString('ko-KR')+'까지 · 아래 그림을 확인한 뒤 전시하세요.');
+    timer=setTimeout(()=>{clearCode();S.cloudOn=false;saveS();statusLine('8시간이 지났습니다. 남은 사진을 처리하세요.')},Math.max(1,intake.until-Date.now()));
+  }finally{busyIntake=false}
 }
-$('#btnCopyLink').disabled=true;
+$('#btnCopyLink').disabled=$('#btnLargeQR').disabled=$('#btnNewRoom').disabled=true;
 $('#btnCopyLink').onclick=()=>{if(liveUrl)navigator.clipboard.writeText(liveUrl).then(()=>toast('링크를 복사했어요.')).catch(()=>promptBox('현장에서만 공유하세요.',liveUrl))};
+$('#btnLargeQR').onclick=()=>{
+  if(!liveUrl)return;
+  $('#largeQR img').src=$('#qrBox canvas')?.toDataURL()||$('#qrBox img').src;
+  $('#largeQR').showModal();
+};
+$('#largeQR button').onclick=()=>$('#largeQR').close();
 $('#btnCloud').onclick=e=>{ensureAudio();action(e.currentTarget,()=>cloudConnect(false))};
 $('#btnNewRoom').onclick=e=>action(e.currentTarget,async()=>{
-  if(!await confirmBox('현재 QR로 보내는 새 사진 접수를 종료할까요?','접수 종료'))return;
-  const db=await operatorDb();await db.doc('control/intake').delete();
-  clearCode();S.cloudOn=false;saveS();statusLine('접수 종료 · 대기 중인 사진을 모두 확인해 주세요.');
+  if(busyIntake||!liveUrl)return;
+  if(!await confirmBox('QR을 내릴까요? 기존 링크는 표시된 만료 시각까지 전송할 수 있습니다. 새 QR을 열기 전까지는 남은 그림을 계속 확인할 수 있어요.','QR 내리기'))return;
+  const slot='intake.v1.'+activeDb.app.options.projectId;
+  const intake=await metaGet(slot);
+  if(intake?.room!==S.room)throw Error('다른 창에서 QR이 변경됐습니다. 새로고침하세요.');
+  intake.until=0;
+  if(!await metaPut(slot,intake))throw Error('상태를 저장할 수 없습니다.');
+  clearCode();S.cloudOn=false;saveS();statusLine('QR을 내렸습니다. 남은 사진을 처리한 뒤 새 QR을 여세요.');
 });
+
 
 /* ---------------- 효과음 ---------------- */
 let actx=null;

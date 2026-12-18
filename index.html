@@ -516,7 +516,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <main>
   <div class="col">
     <section class="card" style="border-color:#5a4a1e">
-      <h2><span class="n">★</span> 휴대폰 QR 접수 <span class="tag">운영자 확인 후 전시</span></h2>
+      <h2><span class="n">★</span> 휴대폰 QR 접수 <span class="tag" id="autoBadge">자동 전시</span></h2>
+      <label class="chk"><input type="checkbox" id="autoShow"> 새로 도착한 A4 도안 자동 전시</label>
+      <p class="hint" id="autoHint" aria-live="polite"></p>
       <div class="qrgrid">
         <div>
           <div class="field">Firebase 설정 (처음 한 번만 붙여 넣기)
@@ -544,7 +546,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           </div>
         </div>
       </div>
-      <p class="hint">A4 도안은 오리지 않고 찍으세요. 접수한 사진 옆에 전시될 모양이 표시됩니다. 방식은 아래 ‘모양 인식과 결과’에서 바꿀 수 있어요.</p>
+      <p class="hint">인식하지 못한 사진과 연결 전에 도착한 사진은 아래에서 확인하세요. 도안의 굵은 선이 모두 보이게 다시 찍으면 인식이 더 잘돼요.</p>
       <div id="review" aria-live="polite"></div>
       <details>
         <summary>암호화 QR 이용 안내</summary>
@@ -552,7 +554,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <li>전시 노트북의 일반 창에서 Firebase 웹 설정을 한 번 입력하고 QR 접수를 여세요. 기존 인증과 규칙을 그대로 사용합니다.</li>
           <li>사진과 별명은 휴대폰에서 암호화합니다. QR을 만든 브라우저에만 열쇠가 보관됩니다. 접수가 끝날 때까지 사이트 데이터를 지우지 마세요.</li>
           <li>새 QR만 현장에서 공유하세요. 다른 사람이 접수 자료를 삭제할 수 있습니다. QR을 내려도 기존 링크는 발급 후 8시간까지 전송할 수 있어요.</li>
-          <li>그림을 확인하고 전시하거나 제외하면 서버에서 삭제를 요청합니다. 승인한 그림은 이 브라우저에 저장됩니다.</li>
+          <li>전시할 그림은 이 브라우저에 저장한 후 서버에서 원본 삭제를 요청합니다. 제외한 사진도 서버에 삭제를 요청합니다.</li>
         </ol>
       </details>
     </section>
@@ -626,11 +628,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         </div>
       </div>
       <div class="kinds">
-        <div><b>★ 별</b>하늘 높이 떠서 빙글 돌며 반짝여요</div>
-        <div><b>♥ 하트</b>두근두근 뛰며 떠다녀요</div>
-        <div><b>🎄 트리</b>언덕에 심겨 흔들리고 불빛이 켜져요</div>
-        <div><b>● 동그라미</b>등불처럼 천천히 하늘로 올라가요</div>
-        <div><b>▢ 그 밖의 모양</b>그림 카드로 밤하늘을 떠다녀요</div>
+        <div><b>★ 별</b>빛꼬리를 그리며 올라가 다섯 꼭짓점이 반짝여요</div>
+        <div><b>♥ 하트</b>두근거릴 때마다 작은 하트가 피어나요</div>
+        <div><b>🎄 트리</b>아래부터 전구가 켜지고 언덕에 자라요</div>
+        <div><b>● 동그라미</b>금빛 불씨를 따라 등불이 떠올라요</div>
+        <div><b>▢ 그 밖의 모양</b>눈송이를 따라 바람에 살랑여요</div>
       </div>
       <p class="hint" style="margin:10px 0 0">잘못 인식했다면 아래 ‘도착한 그림’에서 썸네일 왼쪽 위의 모양 표시를 누르세요. 누를 때마다 모양이 바뀝니다.</p>
       <details>
@@ -791,11 +793,11 @@ if(QS.has('send')){document.body.textContent='이전 QR입니다. 행사장에�
 
 // 전시 설정
 const KIND = {
-  star:  {icon:'★', name:'별',    act:'하늘 높이 올라가 반짝여요', pc:'255,224,150'},
-  heart: {icon:'♥', name:'하트',  act:'두근두근 뛰며 떠다녀요',   pc:'255,150,185'},
-  tree:  {icon:'🎄', name:'트리', act:'언덕에 심겨 불빛을 밝혀요', pc:'160,240,170'},
-  circle:{icon:'●', name:'등불',  act:'천천히 하늘로 올라가요',   pc:'255,200,120'},
-  card:  {icon:'▢', name:'그림 카드', act:'밤하늘을 천천히 떠다녀요', pc:'255,255,255'}
+  star:  {icon:'★', name:'별',    act:'빛꼬리를 그리며 올라가 다섯 꼭짓점이 반짝여요', pc:'255,224,150'},
+  heart: {icon:'♥', name:'하트',  act:'두근거릴 때마다 작은 하트가 피어나요',   pc:'255,150,185'},
+  tree:  {icon:'🎄', name:'트리', act:'전구가 아래부터 켜지고 언덕에 자라요', pc:'160,240,170'},
+  circle:{icon:'●', name:'등불',  act:'금빛 불씨와 함께 하늘로 올라가요',   pc:'255,200,120'},
+  card:  {icon:'▢', name:'그림 카드', act:'눈송이를 따라 바람에 살랑여요', pc:'255,255,255'}
 };
 const KIND_ORDER=['star','heart','tree','circle','card'];
 
@@ -805,7 +807,7 @@ const DEFAULTS = {
   verse:'우리가 동방에서 그의 별을 보고 그에게 경배하러 왔노라',
   ref:'마태복음 2:2',
   showNames:true, sound:true, thr:0.14, sticker:true, fillHoles:true, despeckle:true, edgeRemove:false,
-  mode:'sheet', forceKind:'auto', fbCfg:'', baseUrl:'', room:'', showQR:false, cloudOn:false,
+  mode:'sheet', forceKind:'auto', fbCfg:'', baseUrl:'', room:'', showQR:false, cloudOn:false, autoShow:true,
   winterMotion:'1', lifeSec:30, minShow:8, maxShow:16, ver:0, gatherAll:true, verseTempo:'0.185',verseFace:'0',bgEvery:1, bgScenes:['village','paper','blue','night','snow','field','glory'], bgCaption:true, stableOnCustom:false,
   mT:6, mB:6, mL:6, mR:6, rot:0, mirror:false, camId:''
 };
@@ -819,7 +821,7 @@ function bind(id, key, type){
   else { el.value = S[key]; el.addEventListener(el.tagName==='SELECT'?'change':'input',()=>{S[key]=el.value; saveS(); onSetting(key);}); }
 }
 ['mT','mB','mL','mR','thr'].forEach(k=>bind(k,k,'num'));
-['sticker','fillHoles','despeckle','edgeRemove','showNames','sound','mirror'].forEach(k=>bind(k,k,'chk'));
+['sticker','fillHoles','despeckle','edgeRemove','showNames','sound','mirror','autoShow'].forEach(k=>bind(k,k,'chk'));
 if(!/^[a-f0-9]{32}$/.test(S.room)){ S.room='';S.cloudOn=false; }
 if(/^https?:$/.test(location.protocol)){ S.baseUrl=location.origin+location.pathname; }
 if(!S.sheet2026){if(S.mode==='paper')S.mode='sheet';S.sheet2026=true;saveS()}
@@ -1543,7 +1545,7 @@ async function openPhoto({room,privateKey},value){
   const name=new TextDecoder('utf-8',{fatal:true}).decode(raw.subarray(1,1+n)).slice(0,20);
   return {name,img:'data:image/jpeg;base64,'+asBase64(img)};
 }
-function presentReview(doc,data){
+function presentReview(doc,data,canShow){
   const key=doc.ref.path;
   if(inbox.has(key)||typeof data.img!=='string'||!data.img.startsWith('data:image/jpeg;base64,'))return;
   const row=document.createElement('div'),img=new Image(),nick=document.createElement('input'),accept=document.createElement('button'),decline=document.createElement('button');
@@ -1563,27 +1565,43 @@ function presentReview(doc,data){
     }else caption.textContent=S.mode==='sheet'?'테두리를 못 찾았어요. 도안 전체를 다시 찍거나 인식 방식을 확인하세요.':'모양을 인식할 수 없어요. 인식 방식을 확인하세요.';
     preview.append(caption);
   }
-  row.refreshReview=refreshReview;accept.disabled=true;img.decode().then(refreshReview,()=>{preview.textContent='사진을 열 수 없어요.'});
+  row.refreshReview=refreshReview;accept.disabled=true;
   row.append(img,preview,nick,accept,decline);$('#review').append(row);inbox.set(key,row);
   const remove=async()=>{
     await doc.ref.delete();row.remove();inbox.delete(key);
   };
-  accept.onclick=()=>action(accept,async()=>{
-    ensureAudio();decline.disabled=true;
+  const publish=automatic=>action(accept,async()=>{
+    if(decline.disabled||inbox.get(key)!==row||accept.hidden||(automatic&&!canShow()))return;
+    if(!automatic)ensureAudio();
+    decline.disabled=true;
     try{
-      await img.decode();
       if(!prepared||!await addFromCanvas(null,nick.value,true,prepared))return;
       accept.hidden=true;decline.textContent='서버 삭제 재시도';
       await remove();
     }finally{decline.disabled=false}
   });
+  accept.onclick=()=>publish(false);
   decline.onclick=()=>action(decline,async()=>{
     if(!accept.hidden&&!await confirmBox('이 사진을 전시하지 않고 접수함에서 지울까요?','제외하기'))return;
     await remove();
   });
+  return img.decode().then(()=>{
+    if(inbox.get(key)!==row)return;
+    refreshReview();
+    if(prepared&&canShow())return publish(true);
+  },()=>{preview.textContent='사진을 열 수 없어요.'});
 }
 let activeDb=null,activeKey='',stopFeed=null,liveUrl='',timer=0,busyIntake=false;
 const inbox=new Map(),processing=new Map();
+function autoMode(){return S.autoShow && S.mode==='sheet'}
+function reviewMode(){
+  $('#autoBadge').textContent=autoMode()?'자동 전시':'운영자 확인 후 전시';
+  $('#autoHint').textContent=autoMode()
+    ?'인식한 그림과 별명은 확인 없이 바로 공개될 수 있어요. 도안 안의 글이나 얼굴은 걸러내지 않으니 현장에서만 QR을 공유하세요.'
+    :S.autoShow?'자동 전시를 쓰려면 아래 ‘모양 인식과 결과’에서 A4 도안 자동 인식을 선택하세요.':'아래에서 그림과 별명을 확인하고 전시하기를 누르세요.';
+}
+for(const id of ['autoShow','mode'])$('#'+id).addEventListener('change',reviewMode);
+reviewMode();
 for(const id of ['mode','forceKind','sticker','fillHoles','despeckle','edgeRemove','thr']){
   $('#'+id).addEventListener('change',()=>{for(const row of inbox.values())row.refreshReview?.()});
 }
@@ -1605,16 +1623,29 @@ function clearCode(){
 function follow(intake,photos){
   if(stopFeed)stopFeed();
   processing.clear();
-  stopFeed=photos.onSnapshot(snap=>{
-    for(const change of snap.docChanges()){
+  // Wait for the server's initial snapshot. Never replay the pending inbox on startup.
+  let ready=false,queue=Promise.resolve();
+  const live=()=>autoMode()&&S.cloudOn&&S.room===intake.room&&liveUrl&&Date.now()<intake.until;
+  stopFeed=photos.onSnapshot({includeMetadataChanges:true},snap=>{
+    const automatic=ready&&!snap.metadata.fromCache&&live();
+    const stamp=d=>d.doc.get('created')?.toMillis?.()||0;
+    const changes=[...snap.docChanges()];
+    if(automatic&&changes.length>1)changes.sort((a,b)=>stamp(a)-stamp(b));
+    for(const change of changes){
       const doc=change.doc,k=doc.ref.path;
       if(change.type==='removed'){processing.delete(k);inbox.get(k)?.remove();inbox.delete(k);continue}
       if(inbox.has(k)||processing.has(k))continue;
       processing.set(k,doc);
-      openPhoto(intake,doc.data().img).then(data=>{
-        if(processing.get(k)===doc)presentReview(doc,data);
-      }).catch(()=>{}).finally(()=>{if(processing.get(k)===doc)processing.delete(k)});
+      const current=()=>processing.get(k)===doc;
+      const canShow=()=>automatic&&change.type==='added'&&current()&&live();
+      queue=queue.then(async()=>{
+        if(!current())return;
+        let data;
+        try{data=await openPhoto(intake,doc.data().img)}catch{return}
+        if(current())await presentReview(doc,data,canShow);
+      }).catch(failCloud).finally(()=>{if(current())processing.delete(k)});
     }
+    if(!snap.metadata.fromCache)ready=true;
   },e=>{clearCode();failCloud(e)});
 }
 async function cloudConnect(resume){
@@ -1657,16 +1688,16 @@ async function cloudConnect(resume){
     S.room=intake.room;S.cloudOn=true;S.fbCfg=$('#fbCfg').value;saveS();
     const photos=collection(intake.room);
     await photos.limit(1).get({source:'server'});
-    follow(intake,photos);
-    const url=new URL('send.html?v=3',base);
+    const url=new URL('send.html?v=4',base);
     url.hash=new URLSearchParams({r:intake.room,p:cfg.projectId,k:cfg.apiKey,pub:intake.pub,t:intake.until}).toString();
     if(!window.QRCode)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js');
     const box=$('#qrBox');box.textContent='';
     new QRCode(box,{text:url.href,width:970,height:970,correctLevel:QRCode.CorrectLevel.M});
     box.removeAttribute('title');liveUrl=url.href;
+    follow(intake,photos);
     $('#btnCopyLink').disabled=$('#btnLargeQR').disabled=$('#btnNewRoom').disabled=false;
     clearTimeout(timer);
-    statusLine('● 암호화 접수 중 · '+new Date(intake.until).toLocaleString('ko-KR')+'까지 · 아래 그림을 확인한 뒤 전시하세요.');
+    statusLine('● 암호화 접수 중 · '+new Date(intake.until).toLocaleString('ko-KR')+'까지');
     timer=setTimeout(()=>{clearCode();S.cloudOn=false;saveS();statusLine('8시간이 지났습니다. 남은 사진을 처리하세요.')},Math.max(1,intake.until-Date.now()));
   }finally{busyIntake=false}
 }
@@ -1736,16 +1767,15 @@ function sceneAdd(rec,intro){
   const it={id:rec.id,name:rec.name,img:rec.img,kind:rec.kind||'card',hRatio:ih/Math.max(iw,ih),sv:rnd(0.85,1.15),
     ax:rnd(0.02,0.05),ay:rnd(0.015,0.035),fx:rnd(0.10,0.24),fy:rnd(0.12,0.28),px:rnd(0,6.28),py:rnd(0,6.28),rp:rnd(0,6.28),
     spin:(Math.random()<0.5?-1:1)*rnd(0.12,0.3), vs:rnd(0.012,0.022), pulse:0,
-    lights:Array.from({length:8},()=>{ const v=rnd(0.2,0.88); return {v,u:rnd(-1,1)*0.33*v,ph:rnd(0,6.28),c:['255,90,90','255,215,90','120,200,255','255,255,255','255,140,220'][Math.floor(Math.random()*5)]}; }),
     cx:0.5,cy:0.45,cs:0,rot:0,a:0,introStart:-99,burst:true,liveFrom:rec.created||Date.now(),hidden:false,leftBurst:false};
   pickHome(it);
-  if(intro){ const t=now(); it.introStart=Math.max(t+0.15,scene.lastIntro+INTRO_HOLD+1.15); scene.lastIntro=it.introStart; it.burst=false; }
+  if(intro){ const t=now(); it.introStart=Math.max(t+0.15,scene.lastIntro+INTRO_HOLD+1.15); scene.lastIntro=it.introStart; it.burst=false;it.bloom=false; }
   else { it.cs=0.0001; it.cx=it.hx; it.cy=it.hy; it.a=0; it.introStart=-99; it.fresh=true; }
   scene.items.push(it);
 }
 function spotlight(id){
   const it=scene.items.find(i=>i.id===id); if(!it) return;
-  ensureAudio(); const t=now(); it.introStart=Math.max(t+0.05,scene.lastIntro+INTRO_HOLD+1.15); scene.lastIntro=it.introStart; it.burst=false; it.liveFrom=Date.now(); it.hidden=false;
+  ensureAudio(); const t=now(); it.introStart=Math.max(t+0.05,scene.lastIntro+INTRO_HOLD+1.15); scene.lastIntro=it.introStart; it.burst=false;it.bloom=false; it.liveFrom=Date.now(); it.hidden=false;
   setTimeout(renderGallery,50);
 }
 function gatherLayout(N,A){
@@ -1817,12 +1847,35 @@ function update(t,dt){
     const gp=gpos.get(it);
     let tx=fx,ty=fy,ts=fsz,tr=frot,ta=fa,k=after?2.2:1.8;
     if(gp){ tx=fx*(1-G)+gp.x*G; ty=fy*(1-G)+(gp.y+0.006*Math.sin(t*1.3+it.rp))*G; ts=fsz*(1-G)+gp.s*G; tr=frot*(1-G)+0; if(G>0.5) tr=0; ta=fa*(1-G)+G; }
-    if(el<0&&it.introStart>-50){ ta=0; if(it.a<0.05){ it.cx=0.5; it.cy=0.45; it.cs=0; } }
-    else if(intro){ tx=0.5; ty=0.45; ts=0.5; tr=0; ta=1; k=5; if(!it.burst){ it.liveFrom=Date.now(); it.burst=true; burst(it.kind); chime(it.kind); } }
+    if(el<0&&it.introStart>-50){ if(it.a<=.001)continue; ta=0; if(it.a<0.05){ it.cx=0.5; it.cy=0.45; it.cs=0; } }
+    else if(intro){
+      const dir=it.hx<.5?-1:1, start=1-clamp(el/1.08,0,1), rise=start*start;
+      tx=.5;ty=.45;ts=.5;tr=0;ta=1;k=8;
+      switch(it.kind){
+        case 'star': tx-=dir*.29*rise;ty+=.51*rise;tr=-dir*.75*rise;break;
+        case 'heart': tx+=dir*.08*Math.sin(start*5)*start;ty+=.39*rise;tr=dir*.17*start;break;
+        case 'tree': ty+=.29*rise;ts*=1-.75*rise;tr=.08*Math.sin(9*el)*rise;break;
+        case 'circle': ty+=.56*rise;tx+=.04*Math.sin(5*start)*start;break;
+        default: tx+=dir*.32*rise;ty+=.24*rise;tr=dir*(.5*rise+.15*Math.sin(8*el)*start);
+      }
+      if(!it.burst){
+        it.liveFrom=Date.now();it.burst=true;it.trail=null;
+        if(it.a<.05){it.cx=tx;it.cy=ty;it.cs=0;it.rot=tr}
+        chime(it.kind);
+      }
+      if(el>.62&&!it.bloom){it.bloom=true;burst(it.kind)}
+    }
     if(after){
-      const p=Math.min(1,(el-INTRO_HOLD)/1.65), q=p*p*(3-2*p);
-      tx=.5+(tx-.5)*q; ty=.45+(ty-.45)*q-.092*Math.sin(Math.PI*q);
-      ts=.5+(ts-.5)*q; tr*=q; ta=1+(ta-1)*q; k=8;
+      const p=Math.min(1,(el-INTRO_HOLD)/1.65),q=p*p*(3-2*p),arch=Math.sin(Math.PI*q),dir=it.hx<.5?-1:1;
+      tx=.5+(tx-.5)*q;ty=.45+(ty-.45)*q;tr*=q;
+      switch(it.kind){
+        case 'star':ty-=.14*arch;tr+=.42*dir*arch;break;
+        case 'heart':ty-=.09*arch;tx+=.045*Math.sin(2*Math.PI*q);break;
+        case 'tree':ty-=.024*arch;tr+=.1*dir*arch;break;
+        case 'circle':ty-=.065*arch;tx+=.04*dir*arch;break;
+        default:ty-=.085*arch;tr+=.23*dir*Math.sin(2*Math.PI*q);
+      }
+      ts=.5+(ts-.5)*q;ta=1+(ta-1)*q;k=8;
     }
     if(it.fresh){ it.fresh=false; it.cx=tx; it.cy=ty; it.cs=ts; it.rot=tr; }
     if(it.kind==='circle'&&!intro&&ta<0.15&&G<0.1&&Math.abs(ty-it.cy)>0.3){ it.cx=tx; it.cy=ty; }
@@ -3012,6 +3065,125 @@ function render(tg,t){
   for(const p of scene.particles){ x.globalAlpha=clamp(p.life/p.max*1.6,0,1); x.fillStyle=`rgb(${p.c})`; x.beginPath(); x.arc(p.x*W,p.y*H,p.r*u*2,0,6.283); x.fill(); }
   x.globalAlpha=1;
 }
+// Small reusable lights and ornaments. Keep the centre clear for the child's message.
+const ornaments=new Map();
+function ornament(x,id,X,Y,size,opacity,angle=0){
+  if(size<1||opacity<.025)return;
+  let tile=ornaments.get(id);
+  if(!tile){
+    tile=mkCanvas(128,128);
+    const c=tile.getContext('2d');
+    c.translate(64,64);
+    if(id==='flare'){
+      glowAt(c,0,0,64,'255,193,57',.62);
+      c.fillStyle='#ffedac';
+      for(let j=0;j<4;j++){
+        c.rotate(Math.PI/2);
+        c.beginPath();c.moveTo(-8,0);c.quadraticCurveTo(-3,-6,0,-62);
+        c.quadraticCurveTo(3,-6,8,0);c.fill();
+      }
+      c.fillStyle='#fff';c.rotate(.785);starPath(c,0,0,10);c.fill();
+      c.beginPath();c.arc(0,0,9,0,6.29);c.fill();
+    }else if(id==='heart'){
+      glowAt(c,0,0,64,'255,104,160',.72);
+      const shade=c.createLinearGradient(0,-38,0,42);
+      shade.addColorStop(0,'#fff1df');shade.addColorStop(.44,'#ff91b1');shade.addColorStop(1,'#fb497c');
+      c.fillStyle=shade;c.lineWidth=4;c.strokeStyle='#ffefdc';
+      c.beginPath();c.moveTo(0,42);c.bezierCurveTo(-84,-15,-28,-58,0,-26);
+      c.bezierCurveTo(28,-58,84,-15,0,42);c.fill();c.stroke();
+    }else if(id==='snow'){
+      glowAt(c,0,0,64,'154,224,255',.57);
+      c.lineCap='round';c.strokeStyle='#f4ffff';c.lineWidth=6;c.beginPath();
+      for(let j=0;j<6;j++){
+        c.rotate(Math.PI/3);c.moveTo(0,0);c.lineTo(0,-54);
+        c.moveTo(-14,-42);c.lineTo(0,-29);c.lineTo(14,-42);
+      }
+      c.stroke();
+    }else{
+      glowAt(c,0,0,64,id,.78);
+      c.fillStyle='rgb('+id+')';c.beginPath();c.arc(0,0,23,0,6.29);c.fill();
+      c.fillStyle='#fffbe4';c.beginPath();c.arc(-3,-4,12,0,6.29);c.fill();
+    }
+    ornaments.set(id,tile);
+  }
+  const alpha=x.globalAlpha;
+  x.globalAlpha=alpha*Math.min(opacity,1);
+  if(angle){x.save();x.translate(X,Y);x.rotate(angle);x.drawImage(tile,-size/2,-size/2,size,size);x.restore()}
+  else x.drawImage(tile,X-size/2,Y-size/2,size,size);
+  x.globalAlpha=alpha;
+}
+const treeBulbs=['255,94,96','255,209,71','92,227,255','255,145,203'];
+function detailsForShape(x,it,w,h,t,el,glow,G){
+  const s=Math.max(w,h),time=t+it.rp,focus=glow>.15;
+  const amount=focus?1:G>.5?.55:.83;
+  const beat=Math.PI*2;
+  if(it.kind==='star'){
+    for(let j=0;j<5;j++){
+      const a=j*beat/5-Math.PI/2,tw=(.5+.5*Math.cos(time*3.7-2.48*j))**4;
+      const X=w*.498*Math.cos(a),Y=h*(.025+.51*Math.sin(a));
+      ornament(x,'flare',X,Y,s*(.09+.23*tw),amount*(.25+.75*tw),.22*Math.sin(time+j));
+      if(focus){
+        const b=a+.26*Math.sin(time+j),d=.59+.07*Math.cos(2*time+j);
+        ornament(x,'flare',w*d*Math.cos(b),h*d*Math.sin(b),s*(.12-.085*tw),.92-tw*.73,b);
+      }
+    }
+  }else if(it.kind==='heart'){
+    for(let j=0;j<(focus?8:4);j++){
+      const p=(time*2.2/beat+.25*j+(j>=4?.12:0))%1,side=j%2?1:-1;
+      const dx=.37+.27*Math.sin(p*2.2)+.052*Math.sin(8*p+j);
+      ornament(x,'heart',side*w*dx,h*(.03-.79*p+.07*Math.cos(j)),s*(.11+.06*Math.sin(j+3*p)),
+        amount*Math.sin(Math.PI*p)**.65,side*(.23+.27*Math.sin(6*p+j)));
+    }
+  }else if(it.kind==='tree'){
+    const lit=el<0?1:clamp((el-.22)/1.75,0,1);
+    for(let j=0;j<12;j++){
+      const level=Math.floor(j/4),pos=j%4,sign=pos%2?1:-1;
+      const X=sign*(.165+.085*level-(pos>=2?.103:0))*w;
+      const Y=(-.255+.217*level+(pos>=2?.047:0))*h;
+      const light=clamp(12*lit-j%4-(2-level)*4,0,1);
+      const tw=.5+.5*Math.sin(time*3-j*1.7);
+      ornament(x,treeBulbs[j%4],X,Y,s*(.058+.039*tw),light*(.62+.38*tw));
+    }
+    ornament(x,'flare',0,-.49*h,s*(.25+.08*Math.sin(3*time)),clamp(6*lit-5,0,1),.14*Math.sin(time));
+  }else if(it.kind==='circle'){
+    const flicker=.86+.09*Math.sin(time*5)+.05*Math.cos(time*9);
+    glowAt(x,0,h*.32,s*.29,'255,191,48',.43*flicker);
+    for(let j=0;j<(focus?12:6);j++){
+      const p=(time*.37+j*.38197)%1,sign=j%2?1:-1;
+      const X=sign*w*(.21+.36*Math.sin(p*2.68)+.05*Math.sin(j+8*p));
+      const Y=h*(.52-1.28*p);
+      ornament(x,j%3?'255,174,53':'flare',X,Y,s*(.07+.058*flicker),amount*Math.sin(Math.PI*p));
+    }
+  }else{
+    for(let j=0;j<(focus?9:4);j++){
+      const p=(time*.28+j*.382)%1,sign=j%2?1:-1;
+      const X=sign*w*(.56+.079*Math.cos(6*p+j));
+      ornament(x,'snow',X,h*(p*1.26-.67),s*(.155+.04*Math.sin(j*5)),amount*Math.sin(Math.PI*p),sign*3*p+j);
+    }
+    for(let j=0;j<2;j++){
+      const tw=(.5+.5*Math.sin(time*3+3.14*j))**3;
+      ornament(x,'flare',(j-.5)*.9*w,-.44*h,s*.17,tw);
+    }
+  }
+}
+function starTrail(x,it,W,H,px,py,t,el){
+  if(el<0||el>INTRO_HOLD+2.7)return;
+  const history=it.trail||(it.trail=[]);
+  if(!history.length||t-history[0].t>.028)history.unshift({u:px/W,v:py/H,t});
+  while(history.length&&t-history[history.length-1].t>.55)history.pop();
+  if(history.length<2)return;
+  x.save();x.lineCap='round';
+  for(let i=1;i<history.length;i++){
+    const prev=history[i-1],point=history[i],fade=1-(t-point.t)/.55;
+    if(Math.abs(px/W-point.u)+Math.abs(py/H-point.v)<.035)continue;
+    x.globalAlpha=fade*.78*it.a;x.strokeStyle='#ffdf8c';x.lineWidth=H*(.001+.009*fade);
+    x.beginPath();x.moveTo(prev.u*W,prev.v*H);x.lineTo(point.u*W,point.v*H);x.stroke();
+    ornament(x,'flare',point.u*W,point.v*H+H*.025*Math.sin(point.t*52),H*(.018+.05*fade),1);
+  }
+  x.restore();
+}
+
+
 function drawItem(x,it,W,H,t,G){
   if(it.a<0.01||it.cs<0.002) return;
   const el=t-it.introStart;
@@ -3035,37 +3207,30 @@ function drawItem(x,it,W,H,t,G){
   }
   const iw=it.img.naturalWidth, ih=it.img.naturalHeight, sc=s/Math.max(iw,ih), dw=iw*sc, dh=ih*sc;
   let glow=0; if(el>=0) glow=el<INTRO_HOLD?Math.min(1,el/0.4):Math.max(0,1-(el-INTRO_HOLD)/1.4);
-  if(el>=0&&el<INTRO_HOLD+2){
-    const q=clamp((el-INTRO_HOLD)/2,0,1);
-    x.save(); x.globalAlpha=it.a*(1-q);
-    for(let i=0;i<23;i++){
-      const a=i*2.4+el*.45, r=s*(.54+.09*Math.sin(i+el*2))+.06*H*q;
-      const X=px+r*Math.cos(a), Y=py+r*Math.sin(a);
-      const z=.5+.5*Math.sin(i*13+el*3);
-      glowAt(x,X,Y,H*.013,'255,194,83',.55*z);
-      x.fillStyle='#fff2bb'; starPath(x,X,Y,H*.005*z); x.fill();
+  if(it.kind==='star')starTrail(x,it,W,H,px,py,t,el);
+  if(glow>.01){
+    glowAt(x,px,py,s*.88,KIND[it.kind].pc,.51*glow);
+    if(it.kind==='star'||it.kind==='circle'){
+      x.save();x.translate(px,py);x.rotate(t*.19);x.fillStyle='rgba(255,238,187,'+(.093*glow)+')';
+      for(let k=0;k<12;k++){
+        x.rotate(Math.PI/6);x.beginPath();x.moveTo(0,0);x.lineTo(s*.84,-s*.042);x.lineTo(s*.84,s*.042);x.closePath();x.fill();
+      }
+      x.restore();
     }
-    x.restore();
-  }
-  if(glow>0.01){
-    glowAt(x,px,py,s*0.95,KIND[it.kind]?'255,226,150':'255,226,150',0.55*glow);
-    x.save(); x.translate(px,py); x.rotate(t*0.25); x.fillStyle=`rgba(255,240,200,${0.1*glow})`;
-    for(let k=0;k<12;k++){ x.rotate(Math.PI/6); x.beginPath(); x.moveTo(0,0); x.lineTo(s*1.05,-s*0.05); x.lineTo(s*1.05,s*0.05); x.closePath(); x.fill(); }
-    x.restore();
   }
   x.globalAlpha=it.a;
   if(it.kind==='star') glowAt(x,px,py,s*0.8,'255,225,150',0.4*(0.5+0.5*Math.sin(t*2.3+it.rp)));
   else if(it.kind==='circle') glowAt(x,px,py,s*0.95,'255,190,100',0.38+0.08*Math.sin(t*3+it.rp));
   else if(it.kind==='heart'&&it.pulse>0.005) glowAt(x,px,py,s*0.85,'255,130,170',it.pulse*5);
   x.save();
-  if(it.kind==='tree'&&glow<0.5){
-    x.translate(px,py+dh/2); x.rotate(it.rot); x.shadowColor='rgba(0,0,0,.45)'; x.shadowBlur=H*0.012; x.shadowOffsetY=H*0.005; x.drawImage(it.img,-dw/2,-dh,dw,dh); x.shadowBlur=0; x.shadowOffsetY=0;
-    const lr=Math.max(1.5,s*0.022);
-    for(const L of it.lights){ const tw=0.5+0.5*Math.sin(t*(2+G*2)+L.ph); x.globalAlpha=it.a*(0.35+0.65*tw);
-      const lx=L.u*dw, ly=-dh+L.v*dh; glowAt(x,lx,ly,lr*3,L.c,0.6*tw); x.fillStyle=`rgb(${L.c})`; x.beginPath(); x.arc(lx,ly,lr,0,6.283); x.fill(); }
-  } else {
-    x.translate(px,py); x.rotate(it.rot); if(el>=0&&el<0.9){ const zoom=1-.55*Math.exp(-5*el)*Math.cos(6*el); x.scale(zoom,zoom); } x.shadowColor='rgba(0,0,0,.45)'; x.shadowBlur=H*0.014; x.shadowOffsetY=H*0.006; x.drawImage(it.img,-dw/2,-dh/2,dw,dh); x.shadowBlur=0; x.shadowOffsetY=0;
-  }
+  const pivot=it.kind==='tree'?dh*.5*(1-glow):0;
+  x.translate(px,py+pivot);x.rotate(it.rot);x.translate(0,-pivot);
+  if(el>=0&&el<.9){const zoom=1-.48*Math.exp(-5*el)*Math.cos(6*el);x.scale(zoom,zoom)}
+  // Only the featured picture needs a large drop shadow.
+  if(glow>.15){x.shadowColor='rgba(0,0,0,.42)';x.shadowBlur=H*.012;x.shadowOffsetY=H*.005}
+  x.drawImage(it.img,-dw/2,-dh/2,dw,dh);
+  x.shadowColor='transparent';x.shadowBlur=0;x.shadowOffsetY=0;
+  detailsForShape(x,it,dw,dh,t,el,glow,G);
   x.restore(); x.globalAlpha=1;
   if(S.showNames&&it.name&&s>H*0.04){
     const big=glow>0.3, fsz=Math.round(big?H*0.045:Math.max(11,H*0.021));
